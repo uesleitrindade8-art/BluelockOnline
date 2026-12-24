@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Egoist — v0.2</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>PROJECT <span>EGOIST</span></h1>
+    <div class="versao">v0.2 · local x bot</div>
+  </header>
+
+  <!-- ============ SETUP ============ -->
+  <section id="tela-setup">
+    <div class="colunas">
+      <div class="painel">
+        <h2>Seu atacante</h2>
+        <label class="campo">Nome <input id="nome-jogador" type="text" value="Você" maxlength="14"></label>
+        <div class="rotulo">Arquétipo</div>
+        <div id="arq-jogador" class="cards"></div>
+        <label class="campo">Arma
+          <select id="arma-jogador"></select>
+        </label>
+        <p id="arma-desc-jogador" class="desc"></p>
+        <div id="attrs-jogador" class="attrs"></div>
+      </div>
+      <div class="painel">
+        <h2>Adversário (bot)</h2>
+        <label class="campo">Nome <input id="nome-bot" type="text" value="Rival" maxlength="14"></label>
+        <div class="rotulo">Arquétipo</div>
+        <div id="arq-bot" class="cards"></div>
+        <label class="campo">Arma
+          <select id="arma-bot"></select>
+        </label>
+        <p id="arma-desc-bot" class="desc"></p>
+        <div id="attrs-bot" class="attrs"></div>
+      </div>
+    </div>
+    <div class="dificuldade">
+      <span class="rotulo">Dificuldade do bot</span>
+      <div class="segmentos" id="dificuldade">
+        <button data-dif="facil">Fácil</button>
+        <button data-dif="normal" class="ativo">Normal</button>
+        <button data-dif="dificil">Difícil</button>
+      </div>
+      <p class="desc" id="dif-desc">Heurística por zona, lê a tendência geral das suas escolhas.</p>
+    </div>
+    <button id="btn-iniciar" class="btn-principal">ENTRAR EM CAMPO</button>
+    <p class="rodape">Primeiro a 3 gols · turno simultâneo de 20s · quem lê o adversário, devora.</p>
+  </section>
+
+  <!-- ============ PARTIDA ============ -->
+  <section id="tela-partida" class="oculto">
+    <div class="hud">
+      <div class="jogador" id="hud-0"></div>
+      <div class="placar">
+        <div id="placar-num">0 x 0</div>
+        <div id="turno-num">Turno 1</div>
+      </div>
+      <div class="jogador dir" id="hud-1"></div>
+    </div>
+
+    <div id="campo">
+      <div class="zonas">
+        <div class="zona" data-z="0"><span>Defesa</span></div>
+        <div class="zona" data-z="1"><span>Meio</span></div>
+        <div class="zona" data-z="2"><span>Terço Final</span></div>
+        <div class="zona" data-z="3"><span>Área</span></div>
+      </div>
+      <div id="tokens">
+        <div class="token" id="token-0">V</div>
+        <div class="token bot" id="token-1">R</div>
+        <div id="bola">⚽</div>
+      </div>
+      <div id="direcao"></div>
+    </div>
+
+    <div id="timer-wrap"><div id="timer-barra"></div></div>
+
+    <div id="log"></div>
+
+    <div id="area-acoes">
+      <div id="acoes-titulo"></div>
+      <div id="acoes"></div>
+      <div id="previsao" class="oculto">
+        <div class="rotulo">O que ele vai fazer? Antecipe:</div>
+        <div id="previsao-botoes"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FIM ============ -->
+  <section id="tela-fim" class="oculto">
+    <h2 id="fim-titulo"></h2>
+    <p id="fim-stats"></p>
+    <div class="fim-botoes">
+      <button id="btn-revanche" class="btn-principal">REVANCHE</button>
+      <button id="btn-trocar" class="btn-secundario">Trocar personagens</button>
+    </div>
+  </section>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/bot.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
