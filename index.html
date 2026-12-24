@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Project Egoist — v0.2</title>
+<title>Project Egoist — v0.2.1</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div id="app">
   <header>
     <h1>PROJECT <span>EGOIST</span></h1>
-    <div class="versao">v0.2 · local x bot</div>
+    <div class="versao">v0.2.1 · local x bot</div>
   </header>
 
   <!-- ============ SETUP ============ -->
@@ -49,6 +49,7 @@
       <p class="desc" id="dif-desc">Heurística por zona, lê a tendência geral das suas escolhas.</p>
     </div>
     <button id="btn-iniciar" class="btn-principal">ENTRAR EM CAMPO</button>
+    <button class="btn-secundario btn-manual">📖 COMO JOGAR</button>
     <p class="rodape">Primeiro a 3 gols · turno simultâneo de 20s · quem lê o adversário, devora.</p>
   </section>
 
@@ -79,6 +80,7 @@
     </div>
 
     <div id="timer-wrap"><div id="timer-barra"></div></div>
+    <button class="btn-manual-mini btn-manual">📖 Como Jogar</button>
 
     <div id="log"></div>
 
@@ -102,6 +104,17 @@
     </div>
   </section>
 </div>
+
+  <!-- ============ MANUAL ============ -->
+  <div id="modal-manual" class="oculto">
+    <div class="manual-caixa">
+      <div class="manual-topo">
+        <h2>📖 Como Jogar</h2>
+        <button id="btn-fechar-manual">✕ Fechar</button>
+      </div>
+      <div id="manual-conteudo"></div>
+    </div>
+  </div>
 
 <script src="js/data.js"></script>
 <script src="js/engine.js"></script>

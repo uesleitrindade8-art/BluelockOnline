@@ -143,7 +143,7 @@
     var despertar = !!escolhaComBola.usarDespertar && atk.pecas >= 3;
     if (despertar) atk.pecas -= 3;
 
-    var resultado = { turno: est.turno, eventos: eventos, devorar: false, gol: false, margem: 0 };
+    var resultado = { turno: est.turno, eventos: eventos, devorar: false, gol: false, margem: 0, detalhes: {} };
 
     // ===== 1) DEVORAR: antecipar previu exatamente a ação ofensiva =====
     if (escolhaSemBola.acao === 'antecipar' && escolhaSemBola.prever === escolhaComBola.acao &&
@@ -160,6 +160,7 @@
       trocarPosse(est); est.zona = clamp(est.zona + 1, 0, 3); // devora já avançado
       fimTurno(est, atk, def);
       resultado.margem = -99;
+      resultado.detalhes = { tipo: 'devorar', previu: escolhaComBola.acao };
       return resultado;
     }
     // Antecipar errado: defensor se expõe
@@ -174,6 +175,7 @@
       else { atk.ego = clamp(atk.ego - 8, 0, 100); atk.vulneravel = true; eventos.push({ tipo: 'provocacao_falhou', jogador: iAtk }); }
       atk.folego = clamp(atk.folego - custoAtk + 6, 0, 100);
       def.folego = clamp(def.folego - custoDef + 6, 0, 100);
+      resultado.detalhes = { tipo: 'provocar', valorAtaque: vP, valorDefesa: vD };
       fimTurno(est, atk, def);
       return resultado;
     }
@@ -190,6 +192,7 @@
       else vB -= 2; // defensor fora de posição pro chute
       if (vulneravelDefAntes) vB -= 1;
       resultado.margem = vC - vB;
+      resultado.detalhes = { tipo: 'chute', valorAtaque: vC, valorDefesa: vB, zonaEfetiva: zonaEfetiva, respostaDefesa: escolhaSemBola.acao, exposicao: exposicaoDef };
       atk.folego = clamp(atk.folego - custoAtk, 0, 100);
       def.folego = clamp(def.folego - custoDef, 0, 100);
       if (resultado.margem >= 2) {
@@ -213,6 +216,9 @@
     if (vulneravelAtkAntes) vA -= 1;
     if (escolhaSemBola.acao === 'posicionar') vDef += 1;
     resultado.margem = vA - vDef;
+    resultado.detalhes = { tipo: 'confronto', valorAtaque: vA, valorDefesa: vDef,
+      bonusFamilia: bonusFamilia(A.familia, D.familia, escolhaComBola.acao, atk.personagem.arma),
+      famAtk: A.familia, famDef: D.familia, exposicao: exposicaoDef, despertar: despertar };
     var m = resultado.margem;
 
     atk.folego = clamp(atk.folego - custoAtk, 0, 100);

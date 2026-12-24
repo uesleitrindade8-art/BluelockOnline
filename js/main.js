@@ -17,9 +17,10 @@
     dificil: 'Lê o seu padrão POR ZONA e antecipa de propósito. Não seja previsível.'
   };
   var ARMAS_TEMA = { finalizador: 'chute_direto', driblador: 'elastico', velocista: 'arranque', visionario: 'metavisao', forca: 'corpo_aco' };
+  var FAMILIAS = { agressao: 'Agressão', contencao: 'Contenção', construcao: 'Construção', pressao: 'Pressão', finalizacao: 'Finalização', leitura: 'Leitura', reacao: 'Reação', especial: 'Especial' };
 
   var estado = null, memoria = null, nomes = ['Você', 'Rival'];
-  var timer = null, tempoRestante = 0, aguardando = false, despertarAtivo = false;
+  var timer = null, tempoRestante = 0, aguardando = false, despertarAtivo = false, manualPausou = false;
   var historicoLog = [];
 
   // ================= SETUP =================
@@ -67,6 +68,64 @@
       };
     });
     $('btn-iniciar').onclick = function () { iniciarPartida(); };
+    document.querySelectorAll('.btn-manual').forEach(function (b) { b.onclick = abrirManual; });
+    $('btn-fechar-manual').onclick = fecharManual;
+    montarManual();
+  }
+
+  // ================= MANUAL =================
+  function tabelaAcoes(fonte, comBola) {
+    var linhas = Object.keys(fonte).map(function (id) {
+      var a = fonte[id];
+      var custo = comBola ? a.custo : DATA.CUSTO_SEM_BOLA[id];
+      var extra = comBola ? (a.avanco > 0 ? 'avança ' + a.avanco : (a.avanco < 0 ? 'volta 1' : 'mantém')) : '—';
+      return '<tr><td><b>' + a.nome + '</b></td><td>' + FAMILIAS[a.familia] + '</td><td>' + DATA.NOMES_ATRIBUTOS[a.atributo] + '</td><td>' + custo + '</td><td>' + extra + '</td></tr>';
+    }).join('');
+    return '<table class="manual-tab"><tr><th>Ação</th><th>Família</th><th>Atributo</th><th>Fôlego</th><th>Efeito</th></tr>' + linhas + '</table>';
+  }
+  function montarManual() {
+    var arqs = Object.keys(DATA.ARQUETIPOS).map(function (id) {
+      var a = DATA.ARQUETIPOS[id];
+      return '<li><b>' + a.nome + '</b> — +' + '2 em ' + DATA.NOMES_ATRIBUTOS[a.bonus] + ', −1 em ' + DATA.NOMES_ATRIBUTOS[a.fraqueza] + '. ' + a.descricao + '</li>';
+    }).join('');
+    var armas = Object.keys(DATA.ARMAS).map(function (id) {
+      return '<li><b>' + DATA.ARMAS[id].nome + '</b> — ' + DATA.ARMAS[id].descricao + '</li>';
+    }).join('');
+    $('manual-conteudo').innerHTML =
+      '<h3>Objetivo</h3><p>Duelo 1x1 por turnos simultâneos: os dois escolhem em segredo e as ações se revelam juntas. <b>Primeiro a 3 gols vence.</b> O campo tem 4 zonas — Defesa, Meio, Terço Final e Área — e quem tem a bola avança zona a zona até poder chutar (só do Terço Final em diante).</p>' +
+      '<h3>O ciclo das famílias — quem bate em quem</h3>' +
+      '<div class="ciclo">AGRESSÃO <span>➜ bate</span> CONTENÇÃO <span>➜ bate</span> CONSTRUÇÃO <span>➜ bate</span> PRESSÃO <span>➜ bate</span> AGRESSÃO</div>' +
+      '<p>Cada ação pertence a uma família (está escrito no botão dela). Se a sua família bate a do adversário, você ganha <b>+2</b> no confronto; se a dele bate a sua, <b>−2</b>; famílias neutras ou iguais, 0.</p>' +
+      '<h3>A conta de cada turno</h3><p><b>Valor = atributo da ação + bônus da família + situação</b> (Flow +2, vulnerável −1, protegido e girou +1, Despertar +2, um dado de 0–2 de desempate). Quem defende faz a mesma conta. A <b>diferença</b> entre os valores (a margem) decide:</p>' +
+      '<table class="manual-tab"><tr><th>Margem</th><th>Resultado</th></tr>' +
+      '<tr><td><b>+3 ou mais</b></td><td>Sucesso total: avança tudo, ganha 1 Peça e +6 de Ego</td></tr>' +
+      '<tr><td><b>+1 ou +2</b></td><td>Sucesso parcial: avança 1 zona, gasta Fôlego extra e fica vulnerável</td></tr>' +
+      '<tr><td><b>0</b></td><td>Bola solta: decide o Instinto dos dois</td></tr>' +
+      '<tr><td><b>negativa</b></td><td>Perde a bola pro adversário</td></tr></table>' +
+      '<p>Ou seja: família certa com atributo fraco <b>perde</b> pra família neutra com atributo forte. Leia a jogada <i>e</i> confira a sua ficha.</p>' +
+      '<h3>Ações com bola</h3>' + tabelaAcoes(DATA.ACOES_COM_BOLA, true) +
+      '<h3>Ações sem bola</h3>' + tabelaAcoes(DATA.ACOES_SEM_BOLA, false) +
+      '<h3>As especiais (fogem do ciclo)</h3>' +
+      '<p><b>⚡ Antecipar = Devorar:</b> você escolhe qual ação o adversário vai usar. Acertou na mosca = Devorar automático, sem conta: rouba a bola já avançando, +15 de Ego e 1 Peça. Errou = você se expõe e o ataque ganha +3 naquele turno. Recuar não pode ser devorado.</p>' +
+      '<p><b>⚽ Chutar:</b> conta própria — seu Chute + bônus da zona (Área +4, Terço Final 0) contra a defesa. A resposta certa é <b>Bloquear Chute (+3)</b>; Cercar/Posicionar dão +1; qualquer outra defesa fica fora de posição (−2). Margem +2 ou mais = gol; −3 ou menos = defesaça e a bola troca de lado; no meio, o chute sai e o rebote é da defesa.</p>' +
+      '<p><b>🛡️ Proteger:</b> quase nunca perde a bola (só numa derrota muito grande) e, dando certo, prepara a próxima ação com +1.</p>' +
+      '<p><b>🎭 Provocar:</b> duelo puro de Instinto por Ego (+12/−5 se ganhar; −8 e vulnerável se perder). <b>↩️ Recuar:</b> sempre funciona, volta uma zona e recupera Fôlego.</p>' +
+      '<h3>Ego, Flow, Peças e Fôlego</h3>' +
+      '<p><b>Ego</b> sobe com gol (+20), Devorar (+15) e sucesso total (+6); cai ao ser devorado (−15) e perder a bola (−5). Com <b>Ego 80+ você entra em Flow</b>: +2 em tudo e Fôlego pela metade — até ser devorado. <b>Peças</b> vêm de sucesso total, gol e Devorar: com 3, o <b>Despertar</b> liga a Arma em nível +1 por um turno (+2). <b>Fôlego</b> é o Ki do jogo: ação explosiva custa; abaixo de 25, Drible e Velocidade valem metade.</p>' +
+      '<h3>Arquétipos</h3><ul>' + arqs + '</ul>' +
+      '<h3>Armas</h3><ul>' + armas + '</ul>' +
+      '<p class="desc">Regra de ouro: leitura vence ficha. Um jogador fraco que lê a jogada devora um jogador forte previsível.</p>';
+  }
+  function abrirManual() {
+    if (timer) { manualPausou = true; pararTimer(); }
+    $('modal-manual').classList.remove('oculto');
+  }
+  function fecharManual() {
+    $('modal-manual').classList.add('oculto');
+    if (manualPausou) {
+      manualPausou = false;
+      if (estado && !estado.encerrada && aguardando) iniciarTimer(tempoRestante);
+    }
   }
 
   // ================= PARTIDA =================
@@ -97,8 +156,8 @@
     aguardando = true;
   }
 
-  function iniciarTimer() {
-    pararTimer(); tempoRestante = 20;
+  function iniciarTimer(restante) {
+    pararTimer(); tempoRestante = (typeof restante === 'number') ? restante : 20;
     $('timer-barra').style.width = '100%';
     $('timer-barra').classList.remove('urgente');
     timer = setInterval(function () {
@@ -129,7 +188,7 @@
       var custo = comBola ? a.custo : DATA.CUSTO_SEM_BOLA[id];
       var desabilitado = (id === 'chutar' && estado.zona < 2);
       b.innerHTML = '<strong>' + a.nome + '</strong><small>' +
-        DATA.NOMES_ATRIBUTOS[a.atributo] + ' ' + meu.personagem.atributos[a.atributo] +
+        FAMILIAS[a.familia] + ' · ' + DATA.NOMES_ATRIBUTOS[a.atributo] + ' ' + meu.personagem.atributos[a.atributo] +
         ' · Fôlego ' + custo + (desabilitado ? ' · só no Terço Final/Área' : '') + '</small>';
       if (desabilitado) b.disabled = true;
       b.onclick = function () { escolher(id); };
@@ -184,33 +243,76 @@
     d.textContent = txt;
     var log = $('log'); log.appendChild(d); log.scrollTop = log.scrollHeight;
   }
-  function narrarTurno(res, cb, sb, zonaAntes, posseAntes) {
+function narrarTurno(res, cb, sb, zonaAntes, posseAntes) {
     var atkNome = nomes[posseAntes], defNome = nomes[1 - posseAntes];
-    var txt = 'Turno ' + (res.turno + 1) + ' — ' + atkNome + ': ' + DATA.ACOES_COM_BOLA[cb.acao].nome +
-              ' × ' + defNome + ': ' + DATA.ACOES_SEM_BOLA[sb.acao].nome +
-              (sb.acao === 'antecipar' ? ' (previu ' + DATA.ACOES_COM_BOLA[sb.prever].nome + ')' : '');
-    var classe = '';
-    res.eventos.forEach(function (e) {
-      switch (e.tipo) {
-        case 'devorar': txt += ' → ⚡ DEVORAR! ' + nomes[e.jogador] + ' leu a jogada e roubou já avançando!'; classe = 'devorar'; break;
-        case 'gol': txt += ' → ⚽ GOOOL de ' + nomes[e.jogador] + '!'; classe = 'gol'; break;
-        case 'flow': txt += ' → 🔥 ' + nomes[e.jogador] + ' entrou em FLOW!'; break;
-        case 'sucesso_total': txt += ' → passou limpo e avançou pra ' + DATA.ZONAS[e.zona] + '.'; break;
-        case 'sucesso_parcial': txt += ' → passou no sufoco pra ' + DATA.ZONAS[e.zona] + ', mas ficou vulnerável.'; break;
-        case 'perdeu_bola': txt += ' → perdeu a bola pra ' + nomes[e.jogador] + '.'; break;
-        case 'disputa_ataque': txt += ' → disputa de bola solta, ficou com o ataque.'; break;
-        case 'disputa_defesa': txt += ' → disputa de bola solta, a defesa levou.'; break;
-        case 'protegeu': txt += ' → protegeu, girou e preparou a próxima (+1).'; break;
-        case 'protegeu_sob_pressao': txt += ' → segurou a bola sob pressão, mas ficou vulnerável.'; break;
-        case 'recuo': txt += ' → recuou pra respirar.'; break;
-        case 'defesa_total': txt += ' → defesaça! O chute foi anulado e a bola trocou de lado.'; classe = 'devorar'; break;
-        case 'chute_fora': txt += ' → o chute não entrou! Rebote pra defesa.'; break;
-        case 'provocacao': txt += ' → a provocação pegou: Ego em alta!'; break;
-        case 'provocacao_falhou': txt += ' → provocou e se expôs. Vulnerável!'; break;
+    var det = res.detalhes || {};
+    var acaoAtk = DATA.ACOES_COM_BOLA[cb.acao], acaoDef = DATA.ACOES_SEM_BOLA[sb.acao];
+    var atk = estado.jogadores[posseAntes], def = estado.jogadores[1 - posseAntes];
+    var cabeca = 'Turno ' + (res.turno + 1) + ' — ' + atkNome + ' tem a bola na zona ' + DATA.ZONAS[zonaAntes] +
+      ' e tenta ' + acaoAtk.nome + '. ' + defNome + ' responde com ' + acaoDef.nome +
+      (sb.acao === 'antecipar' ? ' (previu ' + DATA.ACOES_COM_BOLA[sb.prever].nome + ')' : '') + '.';
+    var corpo = '', classe = '';
+
+    function efeitoFlow() {
+      res.eventos.forEach(function (e) {
+        if (e.tipo === 'flow') corpo += ' 🔥 ' + nomes[e.jogador] + ' bateu 80 de Ego e entrou em FLOW: +2 em todos os confrontos e metade do custo de Fôlego — mas um Devorar apaga o Flow na hora.';
+      });
+    }
+
+    if (det.tipo === 'devorar') {
+      classe = 'devorar';
+      corpo = '⚡ DEVORAR! ' + defNome + ' leu a jogada antes dela acontecer: antecipou exatamente o ' + acaoAtk.nome +
+        ' — nem houve disputa de atributo. Ele rouba a bola já avançando uma zona, soma +15 de Ego e uma Peça. ' +
+        atkNome + ' fica vendido no lance: −15 de Ego' + (atk.emFlow ? ' e o Flow dele se apaga' : '') + '.';
+    } else if (det.tipo === 'provocar') {
+      corpo = 'Duelo de cabeça fria: Instinto ' + det.valorAtaque + ' de ' + atkNome + ' contra ' + det.valorDefesa + ' de ' + defNome + '.';
+      res.eventos.forEach(function (e) {
+        if (e.tipo === 'provocacao') corpo += ' A provocação pegou em cheio: ' + atkNome + ' ganha +12 de Ego e ' + defNome + ' perde 5.';
+        if (e.tipo === 'provocacao_falhou') corpo += ' A provocação saiu pela culatra: ' + atkNome + ' perde 8 de Ego e fica vulnerável (−1 no próximo turno).';
+      });
+    } else if (det.tipo === 'chute') {
+      var bonusZona = det.zonaEfetiva === 3 ? 4 : 0;
+      var respTxt = det.respostaDefesa === 'bloquear' ? 'o Bloquear Chute era a resposta certa (+3 pra defesa)'
+        : (det.respostaDefesa === 'cercar' || det.respostaDefesa === 'posicionar') ? 'a defesa ajudou só um pouco (+1)'
+        : 'a defesa estava fora de posição pro chute (−2)';
+      corpo = atkNome + ' arrisca o chute! A conta: Chute valendo ' + det.valorAtaque +
+        ' (bônus da zona +' + bonusZona + (det.exposicao ? ', e a defesa ainda se expôs tentando antecipar (+' + det.exposicao + ')' : '') +
+        ') contra ' + det.valorDefesa + ' de defesa — ' + respTxt + '. Margem de ' + res.margem + '.';
+      res.eventos.forEach(function (e) {
+        if (e.tipo === 'gol') { classe = 'gol'; corpo += ' ⚽ GOOOL DE ' + atkNome.toUpperCase() + '! Ele soma +20 de Ego e uma Peça; ' + defNome + ' sai jogando da própria Defesa.'; }
+        if (e.tipo === 'chute_fora') corpo += ' O chute passou e saiu! Faltou margem (o gol pedia +2). Rebote tranquilo pra defesa, que sai com a bola.';
+        if (e.tipo === 'defesa_total') { classe = 'devorar'; corpo += ' DEFESAÇA! A defesa venceu por 3 ou mais, anulou o chute e já roubou a saída de bola.'; }
+      });
+    } else {
+      // confronto comum (Recuar ignora a conta: sempre funciona, a narração não finge disputa)
+      if (cb.acao === 'recuar') {
+        corpo = '';
+      } else {
+        if (det.bonusFamilia > 0) corpo = 'A família ' + FAMILIAS[det.famAtk] + ' do ' + acaoAtk.nome + ' bate a ' + FAMILIAS[det.famDef] + ' do ' + acaoDef.nome + ' (+2 pro ataque). ';
+        else if (det.bonusFamilia < 0) corpo = 'A família ' + FAMILIAS[det.famDef] + ' do ' + acaoDef.nome + ' bate a ' + FAMILIAS[det.famAtk] + ' do ' + acaoAtk.nome + ' (+2 pra defesa). ';
+        else corpo = 'Famílias neutras nesse duelo — sem bônus pra ninguém, decidiu o atributo puro. ';
+        corpo += 'A conta: ' + DATA.NOMES_ATRIBUTOS[acaoAtk.atributo] + ' valendo ' + det.valorAtaque + ' de ' + atkNome +
+          ' contra ' + DATA.NOMES_ATRIBUTOS[acaoDef.atributo] + ' ' + det.valorDefesa + ' de ' + defNome +
+          ' — margem de ' + res.margem + '.' +
+          (det.exposicao ? ' Detalhe: ' + defNome + ' tentou antecipar, errou a leitura e se expôs (+3 pro ataque).' : '') +
+          (det.despertar ? ' ' + atkNome + ' gastou 3 Peças no Despertar: Arma em nível +1 neste turno (+2).' : '');
       }
-    });
-    if (!res.eventos.length) txt += ' → nada mudou.';
-    narrar(txt, classe);
+      res.eventos.forEach(function (e) {
+        switch (e.tipo) {
+          case 'sucesso_total': corpo += ' Passou limpo! Margem de 3 ou mais é sucesso total: avança pra ' + DATA.ZONAS[estado.zona] + ', ganha uma Peça e +6 de Ego.'; break;
+          case 'sucesso_parcial': corpo += ' Passou raspando (margem 1–2): avança pra ' + DATA.ZONAS[estado.zona] + ', mas gastou Fôlego extra e ficou vulnerável (−1 no próximo turno dele).'; break;
+          case 'disputa_ataque': corpo += ' Empate na conta (margem 0): bola solta no caminho, e o Instinto decidiu — ficou com ' + atkNome + '.'; break;
+          case 'disputa_defesa': corpo += ' Empate na conta (margem 0): bola solta, e o Instinto de ' + defNome + ' falou mais alto — a bola trocou de lado.'; break;
+          case 'perdeu_bola': corpo += ' ' + defNome + ' levou o duelo e tomou a bola, que agora está na ' + DATA.ZONAS[estado.zona] + ' do campo dele. ' + atkNome + ' perde 5 de Ego.'; break;
+          case 'protegeu': corpo += ' ' + atkNome + ' protegeu, girou por cima da marcação e preparou a próxima jogada (+1 no próximo turno) — e ainda recuperou o fôlego.'; break;
+          case 'protegeu_sob_pressao': corpo += ' Segurou a bola sob pressão — proteger quase nunca perde a bola — mas ficou vulnerável (−1 no próximo turno).'; break;
+          case 'recuo': corpo += ' ' + atkNome + ' recuou de propósito pra respirar: volta uma zona e recupera bastante Fôlego. Recuar nunca pode ser devorado.'; break;
+        }
+      });
+    }
+    efeitoFlow();
+    res.eventos.forEach(function (e) { if (e.tipo === 'fim') corpo += ' 🏁 Fim de jogo!'; });
+    narrar(cabeca + ' ' + corpo, classe);
   }
 
   // ================= HUD / CAMPO =================
